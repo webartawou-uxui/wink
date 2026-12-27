@@ -281,14 +281,14 @@ button.row:hover > .thumb.shot, .strip button:hover .thumb { box-shadow: 0 0 0 1
 
 /* ------------------------------------------------------------ dashboard: the way of the tasks in one strip, four figures with charts */
 .homehead { display: flex; align-items: center; gap: 24px; padding: 8px 16px 8px 8px; } .homehead img { display: block; width: 112px; height: 112px; } .homehead > .f, .homehead .f { min-width: 0; }
-.say { font-weight: 700; font-size: 28px; line-height: 34px; letter-spacing: -.02em; text-wrap: pretty; }
+.homesay { font-weight: 700; font-size: 28px; line-height: 34px; letter-spacing: -.02em; text-wrap: pretty; }
 .flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } .stage { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .tiles { display: flex; gap: 4px; height: 32px; } .tiles a, .tiles i { flex: 1 1 0; min-width: 4px; max-width: 58px; border-radius: 4px; } .tiles i { background: var(--inset); box-shadow: var(--line); } .tiles a:hover { box-shadow: inset 0 0 0 2px var(--white); }
 .tiles a { position: relative; } .tasktip { display: none; position: absolute; z-index: 15; left: 0; top: calc(100% + 8px); width: 240px; flex-direction: column; gap: 12px; padding: 12px; border-radius: 8px; background: var(--hover); box-shadow: inset 0 0 0 1px var(--decor), 0 8px 24px #0006; color: var(--t1); pointer-events: none; } .stage:nth-child(n+3) .tasktip { left: auto; right: 0; } .tiles a:hover .tasktip, .tiles a:focus-visible .tasktip { display: flex; }
 .stagename { display: flex; align-items: center; gap: 6px; min-width: 0; position: relative; } .stagename::before { content: ""; position: absolute; inset: -4px 0 -8px; } .stagename:hover .small { color: var(--t1); }
 .mcell { flex-direction: row; align-items: stretch; } .mcell:hover { box-shadow: inset 0 0 0 1px var(--decor); } .mfig { flex: 0 0 168px; min-width: 0; justify-content: space-between; } .mfig .h1 { white-space: nowrap; } .mcell .panel { padding: 12px 12px 8px 16px; }
 @media (max-width: 1180px) { .money { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 900px) { .homehead picture { display: none; } .homehead { padding: 8px 0; } .stagename { flex-wrap: wrap; gap: 0 4px; } .stagename .small { flex: 1 0 100%; } .say { font-size: 24px; line-height: 30px; } }
+@media (max-width: 900px) { .homehead picture { display: none; } .homehead { padding: 8px 0; } .stagename { flex-wrap: wrap; gap: 0 4px; } .stagename .small { flex: 1 0 100%; } .homesay { font-size: 24px; line-height: 30px; } }
 @media (max-width: 720px) { .homehead .between { flex-wrap: wrap; } .homehead .between > .f { flex: 1 0 100%; } .homehead .btn { width: 100%; } .flow { gap: 8px; } .stagename .small { font-size: 11px; } .mcell { flex-direction: column; } .mfig { flex: none; gap: 4px; } }
 
 /* ------------------------------------------------------------ touch areas: a field answers on its whole surface, small buttons are bigger than they look */
