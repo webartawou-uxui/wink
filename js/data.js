@@ -14,7 +14,7 @@ const SN = { 'In progress': 'В роботі', 'In review': 'На перевір
 const PN = { High: 'Високий', Medium: 'Середній', Low: 'Низький' };
 const ACCESS = { Owner: 'Власник', PM: 'PM', Member: 'Учасник' };
 // history: icon of the event -> its words
-const EVENT = { 'plus-circle': 'Задачу створено', 'arrow-right': 'Здано на перевірку', 'check-circle': 'Роботу прийнято', wallet: 'Додано в чергу', 'seal-check': 'Оплату записано', 'pencil-simple': 'Задачу змінено', 'arrow-u-up-left': 'Повернуто в роботу', lightning: 'Взято в роботу', 'chat-teardrop-text': 'Запропоновано інші умови', handshake: 'Нові умови погоджено', 'x-circle': 'Умови лишили без змін' };
+const EVENT = { 'plus-circle': 'Задачу створено', 'arrow-right': 'Здано на перевірку', 'check-circle': 'Роботу прийнято', wallet: 'Додано в чергу', 'seal-check': 'Оплату записано', 'pencil-simple': 'Задачу змінено', 'calendar-blank': 'Термін перенесено', 'arrow-u-up-left': 'Повернуто в роботу', lightning: 'Взято в роботу', 'chat-teardrop-text': 'Запропоновано інші умови', handshake: 'Нові умови погоджено', 'x-circle': 'Умови лишили без змін' };
 
 function seed() {
   const team = {
@@ -49,6 +49,26 @@ function seed() {
   ];
   return { v: 2, lang: 'uk', me: 'alex', fold: false, team, projects, tasks, feed, next: 118 };
 }
+// templates every workspace starts with
+function starters() {
+  const T = (t, u, a, hr, day, pr, todo) => ({ t, de: '', u, a, hr, day, pr, todo });
+  return [
+    { id: 't1', n: 'Лендинг', k: 'SaaS', b: 50000, days: 24, l: [
+      T('Прототип сторінки', 'alina', 4500, 8, 4, 'High', ['Структура блоків', 'Версія для телефона']),
+      T('Дизайн сторінки', 'alina', 6000, 12, 10, 'Medium', ['Усі блоки для десктопа й телефона', 'Стани кнопок і форм']),
+      T('Верстка', 'dmytro', 7500, 14, 18, 'Medium', ['Форма надсилає заявки', 'Швидке завантаження']),
+      T('Перевірка і запуск', 'dmytro', 2000, 4, 22, 'High', ['Домен і аналітика', 'Перевірка на телефоні'])] },
+    { id: 't2', n: 'Інтернет-магазин', k: 'Store', b: 120000, days: 45, l: [
+      T('Головна і каталог', 'alina', 14000, 24, 12, 'High', ['Головна', 'Сторінка категорії', 'Сторінка товару']),
+      T('Кошик і оформлення', 'dmytro', 14500, 18, 26, 'High', ['Кошик зі збереженими картками', 'Три кроки оформлення', 'Покупка без реєстрації']),
+      T('Фільтри каталогу', 'dmytro', 7800, 12, 34, 'Medium', ['Фільтри лишаються після повернення', 'Вигляд, коли нічого не знайдено']),
+      T('Перевірка і запуск', 'dmytro', 3500, 6, 43, 'High', ['Домен і аналітика', 'Перевірка на телефоні'])] },
+    { id: 't3', n: 'Запуск реклами', k: 'Ads', b: 16000, days: 14, l: [
+      T('Кампанія і піксель', 'sofia', 3500, 8, 4, 'High', ['Події пікселя', 'Три аудиторії', 'UTM-мітки']),
+      T('Креативи для оголошень', 'alina', 2400, 5, 7, 'Medium', ['Три варіанти банера', 'Розміри для сторіс і стрічки']),
+      T('Звіт за перший тиждень', 'sofia', 1200, 3, 14, 'Low', ['Ціна заявки', 'Що змінити далі'])] }
+  ];
+}
 // history a task arrives with: [icon of the event, who, when]
 function seedLog(s, u, d) {
   return [['plus-circle', 'alex', '10:20'], ['arrow-right', u, '14:05'], ['check-circle', 'alex', '14:30'], ['seal-check', 'alex', '15:00']].slice(0, ORDER.indexOf(s) + 1).map(([i, w, h]) => [i, w, `${d}, ${h}`]);
@@ -76,6 +96,7 @@ const KEY = 'wink-site-2';
 // what newer versions of the site expect in the saved data
 function fill(s) {
   s.org = s.org || { n: 'Агенція Громова', goal: 60 }; s.perm = s.perm || { PM: { projects: true, pay: true, invite: true }, Member: { rates: false, offer: true } }; s.arch = s.arch || [];
+  s.tpls = s.tpls || starters();
   // accepted work used to wait for one more click before the queue
   s.tasks.concat(s.arch).forEach(t => { if (t.s === 'Accepted') t.s = 'Pending'; });
   // a sample text file, added once: after that it can be removed like any other
@@ -128,6 +149,11 @@ const GEN = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип
 const GENF = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
 const longDay = d => S.lang === 'en' ? d : d.replace(/^(\d+) (\w+)$/, (m, a, b) => `${a} ${GENF[MONTHS.indexOf(b)]}`);
 const read = v => { const t = String(v || '').trim().toLowerCase(), m = /^(\d{1,2})[./-](\d{1,2})([./-]\d{2,4})?$/.exec(t), w = /^(\d{1,2}) ([a-zа-яіїєґ]{3})/.exec(t), k = m ? m[2] - 1 : w ? Math.max(GEN.indexOf(w[2]), MONTHS.findIndex(x => x.toLowerCase() === w[2])) : -1; const d = k >= 0 && k < 12 ? `${+(m || w)[1]} ${MONTHS[k]}` : ''; return d && goodDate(d) ? d : ''; };
+// real days between dates: the year of the workspace turns after December
+const dayAt = d => { const [a, m] = d.split(' ').map((x, i) => i ? MONTHS.indexOf(x) : +x); return Math.round(Date.UTC(m < 6 ? 2027 : 2026, m, a) / 864e5); };
+const addDays = n => { const d = new Date((dayAt(TODAY) + n) * 864e5); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+// days past the due date; handed over work is no longer late
+const lateBy = t => t.s === 'In progress' ? Math.max(0, dayAt(TODAY) - dayAt(t.d)) : 0;
 const goodDate = s => { const m = /^(\d{1,2}) ([A-Z][a-z]{2})$/.exec(s.trim()); return !!m && MONTHS.includes(m[2]) && +m[1] >= 1 && +m[1] <= new Date(2027, MONTHS.indexOf(m[2]) + 1, 0).getDate(); };
 function fin(p) {
   const l = S.tasks.filter(t => t.p === p.id), pd = sum(l.filter(t => t.s === 'Paid')), q = sum(l.filter(t => t.s === 'Pending'));

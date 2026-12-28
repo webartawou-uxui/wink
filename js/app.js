@@ -29,7 +29,7 @@ const SLUGS = { progress: ['In progress'], review: ['In review'], paid: ['Paid']
 // #tasks-review and #tasks-of-dmytro open the list already filtered, then the address is plain #tasks again
 function taskLink(r) {
   const k = r.slice(6); ui.q = ''; ui.tasks = 'List'; ui.f = noFilter();
-  if (k.startsWith('of-')) ui.f.u = U(k.slice(3)) ? [k.slice(3)] : []; else ui.f.s = SLUGS[k] || [];
+  if (k === 'late') ui.f.d = ['late']; else if (k.startsWith('of-')) ui.f.u = U(k.slice(3)) ? [k.slice(3)] : []; else ui.f.s = SLUGS[k] || [];
   try { history.replaceState(null, '', '#tasks'); } catch (e) { /* the frame keeps the long address, the page is the same */ }
   return 'tasks';
 }
@@ -136,7 +136,7 @@ const people = (f, free) => crewIds().filter(f || (() => true)).map(u => [u, U(u
 const PAYS = ['Payoneer', 'Wise', 'ФОП, IBAN'].map(x => [x, x]);
 const OPTS = {
   p: () => active().map(p => [p.id, p.n]), u: () => people(null, true), pm: () => people(u => U(u).access !== 'Member'),
-  pr: () => ['High', 'Medium', 'Low'].map(x => [x, PN[x]]), state: () => [['Active', tr('Активний')], ['Completed', tr('Завершений')]], role: () => [['Member', tr('Учасник')], ['PM', 'PM']], access: () => Object.entries(ACCESS), k: () => KINDS, per: () => [['год', tr('За годину')], ['міс', tr('За місяць')]],
+  pr: () => ['High', 'Medium', 'Low'].map(x => [x, PN[x]]), state: () => [['Active', tr('Активний')], ['Completed', tr('Завершений')]], role: () => [['Member', tr('Учасник')], ['PM', 'PM']], access: () => Object.entries(ACCESS), k: () => KINDS, from: START, per: () => [['год', tr('За годину')], ['міс', tr('За місяць')]],
   first: () => [['', tr('Поки без проєкту')], ...active().map(p => [p.id, p.n])], pay: () => PAYS
 };
 const KINDS = [['Store', 'Магазин'], ['SaaS', 'Продукт'], ['Ads', 'Реклама'], ['Design', 'Дизайн']];
@@ -156,13 +156,14 @@ function taskSide(m) {
 }
 
 const MODALS = {
-  ...MODALS_AUTH,
+  ...MODALS_AUTH, ...MODALS_TPL,
   newproject: {
-    t: 'Новий проєкт', s: 'Бюджет обмежує всі задачі всередині', ok: 'Створити проєкт', init: () => ({ pm: firstPm(), k: 'Design' }),
-    body: () => input('n', tr('Назва проєкту'), tr('Застосунок лояльності')) + two(input('c', tr('Клієнт'), 'Krono Store'), input('end', tr('Дедлайн'), '31.01', { cal: 1 })) + two(input('b', tr('Бюджет, ₴'), '40 000', { num: 1, max: 12 }), select('pm', tr('Веде проєкт'), OPTS.pm())) + select('k', tr('Тип'), KINDS),
+    t: 'Новий проєкт', s: 'Бюджет обмежує всі задачі всередині', ok: 'Створити проєкт', init: x => { const v = { pm: firstPm(), k: 'Design', from: x.from || '', rows: [] }; if (x.from) applyTpl({ v }); return v; }, on: (m, n) => { if (n === 'from') applyTpl(m); },
+    body: m => (S.tpls.length ? select('from', tr('Почати з'), START()) : '') + input('n', tr('Назва проєкту'), tr('Застосунок лояльності')) + two(input('c', tr('Клієнт'), 'Krono Store'), input('end', tr('Дедлайн'), '31.01', { cal: 1 })) + two(input('b', tr('Бюджет, ₴'), '40 000', { num: 1, max: 12 }), select('pm', tr('Веде проєкт'), OPTS.pm())) + select('k', tr('Тип'), KINDS) + tplRows(m) + `<div id="impact">${tplSide(m)}</div>`,
     save(m) {
       const v = m.v; if (!need(m, [['n', (v.n || '').trim(), tr('Дай проєкту назву')], ['c', (v.c || '').trim(), tr('Для кого проєкт?')], ['end', read(v.end), tr('Напиши як 31.01')], ['b', digits(v.b) > 0, tr('Вкажи бюджет')]])) return false;
-      const p = { id: 'p' + S.next++, n: v.n.trim(), c: v.c.trim(), b: digits(v.b), k: v.k, pm: v.pm, end: read(v.end), state: 'Active' }; S.projects.push(p); save(); go('project-' + p.id); toast(tr('Проєкт створено'), `${tr(p.n)}, ${tr('бюджет {0}', uah(p.b))}`);
+      const p = { id: 'p' + S.next++, n: v.n.trim(), c: v.c.trim(), b: digits(v.b), k: v.k, pm: v.pm, end: read(v.end), state: 'Active' }, l = v.rows.filter(x => x.on), ask = l.filter(x => x.u !== S.me).length; S.projects.push(p); startTasks(p, l); save(); go('project-' + p.id);
+      toast(tr('Проєкт створено'), ask ? count(ask, 'задача чекає згоди виконавця', 'задачі чекають згоди виконавців', 'задач чекають згоди виконавців') : l.length ? nTasks(l.length) : `${tr(p.n)}, ${tr('бюджет {0}', uah(p.b))}`);
     }
   },
   editproject: {
@@ -285,7 +286,7 @@ const MODALS = {
     save(m) { if (!need(m, [['acc', (m.v.acc || '').trim(), tr('Куди надсилати гроші?')]])) return false; Object.assign(me(), { pay: m.v.pay, acc: m.v.acc.trim() }); commit(); toast(tr('Реквізити збережено'), detail(S.me)); }
   }
 };
-const GATE = { newproject: 'projects', editproject: 'projects', paid: 'pay', invite: 'invite', offer: 'offer' };
+const GATE = { newproject: 'projects', tpl: 'projects', editproject: 'projects', paid: 'pay', invite: 'invite', offer: 'offer' };
 function openModal(k, x = {}) { closeToast();
   closeMenu(); if (GATE[k] && !can(GATE[k])) return toast(tr('Немає дозволу'), tr('Дозволи змінює власник у налаштуваннях'), 'err');
   ui.back = document.activeElement; ui.modal = { k, v: MODALS[k].init(x), err: {} }; drawModal(true);
@@ -372,7 +373,7 @@ function archive(t) {
 // ------------------------------------------------------------ everything that can be pressed
 // a fresh state keeps the language and the folded menu
 function restart(x, title, msg) { const f = S.fold, l = S.lang; S = fill(x); S.fold = f; S.lang = l; ui.f = noFilter(); ui.q = ''; save(); go('dashboard'); toast(title, msg, 'info'); }
-function empt() { const x = seed(), k = owner() ? S.me : Object.keys(S.team).find(u => U(u).access === 'Owner'); return { ...x, me: k, team: { [k]: S.team[k] }, projects: [], tasks: [], feed: [], blank: true, org: S.org, perm: S.perm, next: S.next }; }
+function empt() { const x = seed(), k = owner() ? S.me : Object.keys(S.team).find(u => U(u).access === 'Owner'); return { ...x, me: k, team: { [k]: S.team[k] }, projects: [], tasks: [], feed: [], blank: true, tpls: S.tpls, org: S.org, perm: S.perm, next: S.next }; }
 let pickFor = '';
 $('#pick').addEventListener('change', e => {
   const l = [...e.target.files], f = l[0]; e.target.value = ''; if (!f) return;
@@ -400,7 +401,7 @@ function showResult() {
   if (!calm.matches) rows.forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 220, delay: Math.min(i, 8) * 30, easing: 'ease-out', fill: 'backwards' }));
 }
 const DO = {
-  ...DO_AUTH,
+  ...DO_AUTH, ...DO_TPL,
   stage(k) { const on = ui.f.s.join() === SLUGS[k].join(); ui.f = { ...ui.f, s: on ? [] : SLUGS[k] }; render(); const b = $(`.filters [data-id="${k}"]`); if (b) b.focus({ preventScroll: true }); showResult(); },
   pick(x) { const [n, v] = x.split(':'), m = ui.modal; m.v[n] = v; delete m.err[n]; drawModal(); const b = $(`#layer [data-id="${x}"]`); if (b) b.focus({ preventScroll: true }); },
   openfile(x) { const [id, i] = x.split(':'); view(TK(id).files, +i, id); }, openfeed(id) { const f = S.feed.find(x => x.id === id), t = TK(f.on), n = t ? t.files.findIndex(x => x[0] === f.file[0] && (!f.file[3] || x[3] === f.file[3])) : -1; if (n >= 0) view(t.files, n, t.id); else view([f.file], 0); },
@@ -446,10 +447,10 @@ const DO = {
   invoice(id) { const v = invoiceOf(id), u = v.u, l = v.l; copy([`${tr('Рахунок {0}', v.id)}, ${show(v.d)}`, `${tr('Кому:')} ${tr(U(u).n)}`, `${tr('Реквізити:')} ${detail(u)}`, '', ...l.map(t => `${tr(t.t)} (${tr(P(t.p).n)}): ${uah(t.a)}`), '', `${tr('Разом:')} ${uah(sum(l))}`].join('\n'), tr('Рахунок скопійовано'), `${tr(U(u).n)}, ${uah(sum(l))}`); },
   dismiss(id) { S.feed.find(f => f.id === id).unread = false; commit(); }, readtask(id) { const f = S.feed.find(x => x.id === id); f.unread = false; save(); go('task-' + f.on); }, readall() { feedOf().filter(fresh).forEach(f => { f.unread = false; }); commit(); },
   persontasks(u) { ui.f = { ...noFilter(), u: boss() ? [u] : [] }; go('tasks'); },
-  select(n, el) { const m = ui.modal; menu(el, OPTS[n]().map(([v, l, who]) => ({ l, who, on: v === m.v[n], do() { m.v[n] = v; delete m.err[n]; drawModal(); const b = $(`#layer [data-id="${n}"]`); if (b) b.focus(); } })), { fit: 1, left: 1 }); },
-  projectmenu(id, el) { const p = P(id); menu(el, [{ l: p.state === 'Active' ? 'Завершити проєкт' : 'Зробити активним', i: p.state === 'Active' ? 'check-circle' : 'arrow-u-up-left', do: () => finish(p) }, owner() && { l: 'Видалити проєкт', i: 'trash', danger: 1, do: () => DO.dropproject(id) }].filter(Boolean)); },
+  select(n, el) { const m = ui.modal; menu(el, OPTS[n]().map(([v, l, who]) => ({ l, who, on: v === m.v[n], do() { m.v[n] = v; delete m.err[n]; if (MODALS[m.k].on) MODALS[m.k].on(m, n); drawModal(); const b = $(`#layer [data-id="${n}"]`); if (b) b.focus(); } })), { fit: 1, left: 1 }); },
+  projectmenu(id, el) { const p = P(id); menu(el, [{ l: p.state === 'Active' ? 'Завершити проєкт' : 'Зробити активним', i: p.state === 'Active' ? 'check-circle' : 'arrow-u-up-left', do: () => finish(p) }, { l: 'Зберегти як шаблон', i: 'stack', do: () => DO.savetpl(id) }, owner() && { l: 'Видалити проєкт', i: 'trash', danger: 1, do: () => DO.dropproject(id) }].filter(Boolean)); },
   dropproject(id) { const p = P(id), f = fin(p), n = S.tasks.concat(S.arch).filter(t => t.p === id).length; openModal('sure', { t: tr('Видалити проєкт?'), s: tr('Разом із задачами, файлами й історією виплат'), ok: tr('Видалити'), l: [[tr('Проєкт'), p.n], [tr('Задачі'), nTasks(n)], f.q && [tr('Прийнято, але не виплачено'), uah(f.q)], f.paid && [tr('Виплачено, зникне зі звітів'), uah(f.paid)]].filter(Boolean), do: () => dropProject(p) }); },
-  taskmenu(id, el) { const t = TK(id); menu(el, [route() !== 'task-' + id && { l: 'Відкрити', i: 'eye', do: () => go('task-' + id) }, boss() && ORDER.indexOf(t.s) < 2 && { l: 'Змінити задачу', i: 'pencil-simple', do: () => openModal('edittask', { id }) }, { l: 'Копіювати посилання', i: 'link', do: () => DO.copylink(id) }, boss() && { l: 'Архівувати', i: 'archive', danger: 1, do: () => archive(t) }].filter(Boolean)); },
+  taskmenu(id, el) { const t = TK(id); menu(el, [route() !== 'task-' + id && { l: 'Відкрити', i: 'eye', do: () => go('task-' + id) }, boss() && ORDER.indexOf(t.s) < 2 && { l: 'Змінити задачу', i: 'pencil-simple', do: () => openModal('edittask', { id }) }, boss() && t.s === 'In progress' && { l: 'Перенести термін', i: 'calendar-blank', do: () => DO.newdate(id) }, { l: 'Копіювати посилання', i: 'link', do: () => DO.copylink(id) }, boss() && { l: 'Архівувати', i: 'archive', danger: 1, do: () => archive(t) }].filter(Boolean)); },
   filemenu(id, el) { const f = S.feed.find(x => x.id === id); menu(el, [{ l: 'Переглянути', i: 'eye', do: () => DO.openfeed(id) }, { l: 'Відкрити задачу', i: 'kanban', do: () => go('task-' + f.on) }, { l: 'Копіювати назву', i: 'copy', do: () => copy(f.file[0], tr('Скопійовано'), f.file[0]) }]); },
   filter() { ui.facets = !ui.facets; render(); const c = $('.facets'); $('[data-act=filter]').focus({ preventScroll: true }); if (c) { const r = c.getBoundingClientRect(); if (r.bottom > innerHeight) scrollTo({ top: scrollY + r.top - 96, behavior: calm.matches ? 'auto' : 'smooth' }); } },
   // several values of one card add up, different cards narrow each other
@@ -494,8 +495,8 @@ document.addEventListener('input', e => {
   if (i.id === 'find') return found(i.value);
   if (i.id === 'todonew' || i.id === 'filenew' || i.type === 'file' || !ui.modal) return;
   if (i.inputMode === 'numeric') { i.value = money(i.value); }
-  if (i.name) ui.modal.v[i.name] = i.value; const x = $('#impact'), m = ui.modal;
-  if (x) x.innerHTML = m.k === 'newtask' ? taskSide(m) : taskImpact(m);
+  const cellAt = i.name.split(':'); if (cellAt[2]) ui.modal.v.rows[cellAt[1]][cellAt[2]] = i.value; else if (i.name) ui.modal.v[i.name] = i.value; const x = $('#impact'), m = ui.modal;
+  if (x) x.innerHTML = m.k === 'newtask' ? taskSide(m) : m.v.rows ? tplSide(m) : taskImpact(m);
 });
 document.addEventListener('keydown', e => {
   const typing = /INPUT|TEXTAREA/.test(e.target.tagName);
