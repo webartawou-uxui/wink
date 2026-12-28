@@ -360,3 +360,6 @@ button.row:hover > .thumb.shot, .strip button:hover .thumb { box-shadow: 0 0 0 1
   .filters:has(+ .facets) { display: none; } .result { flex-wrap: wrap; gap: 4px 12px; } .result .h2 { flex: 1; } .result > .small { order: 3; flex: 1 0 100%; }
   .tasksearch { min-width: 160px; } .tasksearch .key { display: none; }
 }
+
+/* the tasks inside a project card */
+.taskline { position: relative; } .taskline::before { content: ""; position: absolute; inset: -6px -8px; border-radius: 8px; } .taskline:hover::before { background: var(--border); } .taskline > * { position: relative; }
