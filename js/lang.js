@@ -774,6 +774,7 @@ const EN = {
   "або увійди в акаунт": "or log in to your account",
   "Це демо, ти власник агенції": "This is a demo, you own the agency",
   "Дані вигадані, натискай що завгодно": "The data is made up, click anything",
+  "Все зрозуміло": "Got it",
   "Ще немає акаунта?": "No account yet?",
   "Зареєструватися": "Sign up",
   "Уже є акаунт?": "Already have an account?",

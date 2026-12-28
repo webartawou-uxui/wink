@@ -50,7 +50,16 @@ function enter(id, space, title, msg) {
   if (DOORS[route()]) go('dashboard'); else render(); if (title) toast(title, msg);
 }
 // who you are here and that nothing can be broken: without it a full workspace is confusing at first
-function openDemo() { enter('demo'); if (owner()) toast(tr('Це демо, ти власник агенції'), tr('Дані вигадані, натискай що завгодно'), 'info'); }
+function openDemo() {
+  const moves = DOORS[route()]; enter('demo'); if (AUTH.met || !owner()) return;
+  // the change of the page closes every window, so this one waits for it
+  if (moves) addEventListener('hashchange', hello, { once: true }); else hello();
+}
+function hello() {
+  AUTH.met = true; saveAuth(); ui.back = null; ui.modal = { k: 'hello', v: {}, err: {} };
+  $('#layer').innerHTML = `<div class="scrim" data-act="scrim"><div class="modal hello" role="dialog" aria-modal="true" aria-labelledby="mt" aria-describedby="ms"><img src="img/wink-mark.svg" width="72" height="72" alt=""><div class="col g8"><h2 class="h2" id="mt">${tr('Це демо, ти власник агенції')}</h2><p class="body t2" id="ms">${tr('Дані вигадані, натискай що завгодно')}</p></div>${btn(tr('Все зрозуміло'), '', 'accent', 'close', '', true)}</div></div>`;
+  $('#app').inert = true; document.body.style.overflow = 'hidden'; $('#layer .btn').focus({ preventScroll: true });
+}
 function leave() {
   while (ui.modal) closeModal(); closeMenu(); closeToast(); const l = S.lang; AUTH.on = ''; S = loadSpace(); S.lang = l; saveAuth(); go('login');
 }

@@ -114,6 +114,9 @@ function fill(s) {
 let AUTH = { on: '', list: [], lang: '' };
 try { const x = JSON.parse(localStorage.getItem('wink-auth')); if (x && Array.isArray(x.list)) AUTH = x; } catch (e) { /* storage is off: accounts live until the page is closed */ }
 const saveAuth = () => { try { localStorage.setItem('wink-auth', JSON.stringify(AUTH)); } catch (e) { /* same */ } };
+// a new number makes every browser forget the demo once, so that a new round of tests starts clean; accounts and their data stay
+const ROUND = 1, stale = AUTH.round !== ROUND;
+if (stale) { AUTH = { on: '', list: AUTH.list, lang: '', round: ROUND }; try { localStorage.removeItem(KEY); localStorage.removeItem('wink-site-1'); } catch (e) { /* same */ } saveAuth(); }
 const isDemo = () => !AUTH.on || AUTH.on === 'demo', spaceKey = () => isDemo() ? KEY : KEY + ':' + AUTH.on, spaces = {};
 function loadSpace() {
   const k = spaceKey(); let s = spaces[k];

@@ -540,4 +540,5 @@ document.addEventListener('drop', e => {
   const c = e.target.closest('.colk'); if (!drag || !c) return; e.preventDefault(); const t = TK(drag), a = ORDER.indexOf(t.s), b = ORDER.indexOf(c.dataset.col);
   if (b === a + 1) advance(t); else if (a === 1 && b === 0 && boss()) openModal('return', { id: t.id }); else if (a !== b) toast(tr('Лише один крок за раз'), tr('Задача йде в наступну колонку або назад із перевірки'), 'err');
 });
+if (stale) dropFiles(true);
 if (!straight()) render();

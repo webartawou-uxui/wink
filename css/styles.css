@@ -229,7 +229,7 @@ html { scrollbar-width: none; } html::-webkit-scrollbar { display: none; }
 .tick { display: grid; place-items: center; width: 44px; height: 44px; } .tick i { width: 8px; height: 1px; background: var(--decor); } button.tick:hover .check:not(.on) { box-shadow: inset 0 0 0 1px var(--t1); }
 
 /* the task form */
-.modal.wide { width: 880px; } .formsplit { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; align-items: start; }
+.modal.hello { width: 400px; padding: 32px; align-items: center; text-align: center; } .modal.wide { width: 880px; } .formsplit { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; align-items: start; }
 .control.tall { height: auto; } .control textarea { flex: 1; min-width: 0; resize: none; font: inherit; color: inherit; } .control textarea::placeholder { color: var(--decor); opacity: 1; } .control textarea:focus-visible { outline: none; }
 .linkbtn { color: var(--t2); flex: none; } .linkbtn:hover { color: var(--t1); } .linkbtn.err { color: var(--err); }
 .num { width: 20px; height: 20px; border-radius: 4px; display: grid; place-items: center; box-shadow: var(--line); color: var(--t2); flex: none; }
