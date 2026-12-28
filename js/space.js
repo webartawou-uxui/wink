@@ -1,6 +1,7 @@
 // ------------------------------------------------------------ finance: the page behind every money chart
-// a table with its own columns: cls sets the grid, rows are [attributes, cells]
-const grid = (cls, heads, rows, total) => `<div class="tablewrap"><div class="table"><div class="tr th label ${cls}">${heads.map(h => `<span>${h}</span>`).join('')}</div>${rows.map(([a, cells]) => `<div class="tr ${cls}" ${a} tabindex="0" role="link">${cells.join('')}</div>`).join('')}${total ? `<div class="tr total ${cls}">${total.join('')}</div>` : ''}</div></div>`;
+// a table with its own columns: cls sets the grid, rows are [attributes, cells]; on small screens every row is a card, so a cell also keeps the name of its column
+const named = (cells, heads) => cells.map((c, i) => c.replace(/^<\w+/, x => `${x} data-l="${esc(heads[i])}"`)).join('');
+const grid = (cls, heads, rows, total) => `<div class="tablewrap"><div class="table"><div class="tr th label ${cls}">${heads.map(h => `<span>${h}</span>`).join('')}</div>${rows.map(([a, cells]) => `<div class="tr ${cls}" ${a} tabindex="0" role="link">${named(cells, heads)}</div>`).join('')}${total ? `<div class="tr total ${cls}">${named(total, heads)}</div>` : ''}</div></div>`;
 const cell = (v, c = 'body t2') => `<span class="${c}">${v}</span>`;
 const caretCell = icon('caret-right', 16, 't2');
 // how far the margin stands from the goal line
@@ -81,7 +82,7 @@ const RIGHTS = [
 ];
 function settings() {
   if (!owner()) return lost(tr('Огляд'), '#dashboard');
-  const mark = (v, a, l) => typeof v === 'string' ? (on => `<button type="button" class="tick" role="checkbox" aria-checked="${on}" aria-label="${esc(l)}: ${esc(ACCESS[a])}" ${act('perm', a + ':' + v)}><span class="check${on ? ' on' : ''}">${on ? icon('check', 14) : ''}</span></button>`)(!!S.perm[a][v]) : `<span class="tick">${v ? icon('check', 20, 't2') : '<i></i>'}</span>`;
+  const mark = (v, a, l) => typeof v === 'string' ? (on => `<button type="button" class="tick" data-l="${esc(ACCESS[a])}" role="checkbox" aria-checked="${on}" aria-label="${esc(l)}: ${esc(ACCESS[a])}" ${act('perm', a + ':' + v)}><span class="check${on ? ' on' : ''}">${on ? icon('check', 14) : ''}</span></button>`)(!!S.perm[a][v]) : `<span class="tick" data-l="${esc(ACCESS[a])}">${v ? icon('check', 20, 't2') : '<i></i>'}</span>`;
   const row = (i, t, s, b) => `<div class="row g12 setrow">${icon(i, 24, 't1')}${titled(t, s, 'strong')}${b}</div>`;
   return `${pagehead(tr('Налаштування'), tr('Простір, доступи й дані'))}
   <div class="grid2 topped">${card(titled(tr('Робочий простір')), `<div class="panel">${row('storefront', S.org.n, tr('Назва в меню й рахунках'), '')}${line}${row('target', tr('Ціль маржі {0}%', S.org.goal), tr('Лінія на графіку і в таблиці маржі'), '')}</div>`, `<div class="row right">${btn(tr('Змінити простір'), 'pencil-simple', 'secondary', 'editspace')}</div>`)}
