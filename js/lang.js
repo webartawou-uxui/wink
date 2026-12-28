@@ -904,4 +904,6 @@ const EN = {
   "задача чекає згоди виконавця": "task waits for consent|tasks wait for consent",
   "Зберегти як шаблон": "Save as template",
   "Готові набори задач із цінами й термінами": "Ready sets of tasks with prices and dates",
+  "Задача на перевірці": "Task is in review",
+  "Відмінити": "Undo",
 };

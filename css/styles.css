@@ -351,3 +351,12 @@ button.row:hover > .thumb.shot, .strip button:hover .thumb { box-shadow: 0 0 0 1
   .rrow .tick { justify-self: start; display: flex; align-items: center; gap: 8px; width: auto; height: 40px; } .rrow .tick::before { content: attr(data-l); font-weight: 500; font-size: 13px; line-height: 18px; color: var(--t2); }
   .lrow.sum { grid-template-columns: minmax(0, 1fr) auto; } .lrow.sum > .body { display: none; } .paper > .row:first-child .h2 { font-size: 18px; line-height: 24px; }
 }
+/* phone: the four figures become small tiles, the filter becomes one card with chips */
+@media screen and (max-width: 720px) {
+  .grid4.filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .filters .stat { padding: 12px; gap: 8px; } .filters .stat .head { gap: 8px; min-height: 0; padding: 0; } .filters .stat .head .small, .filters .stat .chart, .filters .stat .plot { display: none; } .filters .stat .panel { flex: none; padding: 0; background: none; } .filters .stat .h1 { font-size: 20px; line-height: 28px; }
+  .facets { gap: 16px !important; padding: 16px; border-radius: 16px; background: var(--card); box-shadow: var(--line); } .facet { padding: 0; gap: 8px; border-radius: 0; background: none; box-shadow: none; } .facet .head { min-height: 0; padding: 0; } .facet .head > svg { display: none; }
+  .facet .panel { flex-flow: row wrap; gap: 8px; padding: 0; max-height: none; overflow: visible; border-radius: 0; background: none; } .opt { width: auto; max-width: 100%; gap: 6px; padding: 4px 10px 4px 6px; background: var(--inset); box-shadow: var(--line); } .opt .check { display: none; } .opt[aria-checked=true] { background: var(--white); color: var(--black); } .opt[aria-checked=true] .t2 { color: inherit; } .opt[aria-checked=true] .lead svg { color: var(--black); } .opt[aria-checked=true] .av { color: var(--black); }
+  /* the statuses are in the open filter too, so the tiles step aside */
+  .filters:has(+ .facets) { display: none; } .result { flex-wrap: wrap; gap: 4px 12px; } .result .h2 { flex: 1; } .result > .small { order: 3; flex: 1 0 100%; }
+  .tasksearch { min-width: 160px; } .tasksearch .key { display: none; }
+}

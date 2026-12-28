@@ -82,7 +82,7 @@ const MODALS_TPL = {
 };
 const newRow = () => ({ t: '', a: '', hr: '', day: '', u: firstPm(), pr: 'Medium', de: '', todo: [] });
 const DO_TPL = {
-  late() { ui.f = { ...ui.f, d: ui.f.d.length ? [] : ['late'] }; render(); const b = $('.latebtn'); if (b) b.focus({ preventScroll: true }); },
+  late() { ui.f = { ...ui.f, d: ui.f.d.length ? [] : ['late'] }; render(); const b = $('.facets [data-act=late]'); if (b) b.focus({ preventScroll: true }); },
   newdate: id => openModal('newdate', { id }), setday(n) { ui.modal.v.d = show(addDays(+n)); ui.modal.err = {}; drawModal(); $(`#layer [data-act=setday][data-id="${n}"]`).focus({ preventScroll: true }); },
   nag: id => { const t = TK(id); copy(tr('Привіт! Задача «{0}» мала бути готова {1}. Коли зможеш здати? {2}', tr(t.t), show(t.d), taskUrl(id)), tr('Нагадування скопійовано'), tr('Надішли його людині в Telegram')); },
   askdate: id => { const t = TK(id); copy(tr('Привіт! Не встигаю із задачею «{0}», термін був {1}. Можна перенести? {2}', tr(t.t), show(t.d), taskUrl(id)), tr('Прохання скопійовано'), tr('Надішли його менеджеру в Telegram')); },

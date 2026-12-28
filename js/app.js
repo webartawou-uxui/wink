@@ -63,9 +63,9 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 // ------------------------------------------------------------ messages: small windows at the bottom right, the newest one is the lowest
 const TOAST = { ok: 'seal-check!', info: 'info!', err: 'warning-circle!' };
 // undo: puts everything back while the message is on the screen
-function toast(title, msg, type = 'ok', undo) {
+function toast(title, msg, type = 'ok', undo, back) {
   const box = $('#toast'), e = document.createElement('div'); e.className = 'toast';
-  e.innerHTML = `${icon(TOAST[type], 24, type)}<div class="f"><div class="strong cut">${esc(title)}</div><div class="small t2 cut2">${esc(msg)}</div></div>${undo ? `<button type="button" class="btn secondary">${tr('Відновити')}</button>` : ''}<button type="button" class="iconbtn" aria-label="${tr('Закрити')}" data-act="closetoast">${icon('x')}</button>`;
+  e.innerHTML = `${icon(TOAST[type], 24, type)}<div class="f"><div class="strong cut">${esc(title)}</div><div class="small t2 cut2">${esc(msg)}</div></div>${undo ? `<button type="button" class="btn secondary">${back || tr('Відновити')}</button>` : ''}<button type="button" class="iconbtn" aria-label="${tr('Закрити')}" data-act="closetoast">${icon('x')}</button>`;
   // the same message again takes the place of the old one, and there are never more than three
   const same = [...box.children].find(x => x.textContent === e.textContent); if (same) same.remove();
   while (box.children.length > 2) box.lastChild.remove();
@@ -112,8 +112,18 @@ function step(t, s) {
   if (s === 'Pending') { note(t, 'check-circle'); tell({ k: 'done', task: t.id, to: t.u }); }
   if (s === 'Paid') { t.paidOn = TODAY; note(t, 'seal-check'); tell({ k: 'paid', task: t.id, to: t.u }); }
 }
+// the result and the comment come from the person who did the work; the owner or the PM only moves the task on
+function toReview(t) {
+  const was = S, old = JSON.stringify([t.s, t.todo, t.log]), feed = S.feed; S.feed = feed.slice();
+  step(t, 'In review'); const news = S.feed[0]; commit();
+  toast(tr('Задача на перевірці'), tr(t.t), 'ok', () => {
+    if (S !== was || TK(t.id) !== t || t.s !== 'In review') return;
+    [t.s, t.todo, t.log] = JSON.parse(old); S.feed = S.feed.filter(f => f !== news); commit();
+  }, tr('Відмінити'));
+}
 function advance(t) {
   if (t.deal) toast(tr('Спершу потрібна згода'), tr('Робота почнеться, коли погоджено ціну й термін'), 'err');
+  else if (t.s === 'In progress' && boss()) toReview(t);
   else if (t.s === 'In progress') openModal('submit', { id: t.id });
   else if (!boss()) toast(tr('Це робить менеджер'), tr('Рішення щодо роботи приймає власник або PM'), 'err');
   else if (t.s === 'In review') openModal('accept', { id: t.id });
