@@ -52,7 +52,13 @@ function render() {
   scrollTo(0, last === r ? y : 0); last = r;
 }
 const commit = () => { save(); render(); };
+// a link with #demo opens the demo at once, past the login page
+function straight() {
+  if (route() !== 'demo') return false;
+  closeMenu(); while (ui.modal) closeModal(); history.replaceState(null, '', '#dashboard'); openDemo(); return true;
+}
 addEventListener('hashchange', () => {
+  if (straight()) return;
   if (!AUTH.on) { door.err = {}; door.v.pass = door.v.fresh = ''; door.see = false; render(); const i = $('.doorform input'); if (i) i.focus({ preventScroll: true }); return; }
   const r = route(), was = last || '';
   if (r.startsWith('task-')) ui.from = was.startsWith('project-') ? was.slice(8) : was.startsWith('task-') ? ui.from : null;
@@ -534,4 +540,4 @@ document.addEventListener('drop', e => {
   const c = e.target.closest('.colk'); if (!drag || !c) return; e.preventDefault(); const t = TK(drag), a = ORDER.indexOf(t.s), b = ORDER.indexOf(c.dataset.col);
   if (b === a + 1) advance(t); else if (a === 1 && b === 0 && boss()) openModal('return', { id: t.id }); else if (a !== b) toast(tr('Лише один крок за раз'), tr('Задача йде в наступну колонку або назад із перевірки'), 'err');
 });
-render();
+if (!straight()) render();

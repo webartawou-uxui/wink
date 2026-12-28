@@ -36,8 +36,8 @@ function doorPage(r) {
   // the right side keeps running while the form is redrawn
   const side = $('.doorart'), keep = side && side.lang === S.lang, art = keep ? '' : scenes();
   const page1 = `<div class="door"><div class="doorside"><div class="row g12 between"><span class="row g12"><img src="img/wink-mark.svg" width="32" height="32" alt=""><span class="h3">Wink</span></span><button type="button" class="langbtn label" ${act('lang', ln ? 'uk' : 'en')} aria-label="${ln ? 'Українська' : 'English'}">${ln ? 'EN' : 'UA'}</button></div>
-    <form class="doorform" data-form="door" data-id="${page}" novalidate><div class="col g4"><h1 class="display">${tr(d.t)}</h1><p class="body t2">${tr(d.s)}</p></div><div class="fields">${d.f.map(k => doorField(k, page)).join('')}</div>
-      <div class="col g12"><button type="submit" class="btn accent fill" ${door.busy ? 'disabled' : ''}>${tr(d.ok)}</button>${page === 'login' ? btn(tr('Подивитися демо'), 'eye', 'secondary', 'demo', '', true) : ''}</div>
+    <form class="doorform" data-form="door" data-id="${page}" novalidate><div class="col g4"><h1 class="display">${tr(d.t)}</h1><p class="body t2">${tr(d.s)}</p></div>${page === 'login' ? `<div class="col g12">${btn(tr('Подивитися демо'), 'eye', 'accent', 'demo', '', true)}<p class="small t2" style="text-align:center">${tr('Без реєстрації, з готовими даними')}</p></div><p class="orline small t2"><span>${tr('або увійди в акаунт')}</span></p>` : ''}<div class="fields">${d.f.map(k => doorField(k, page)).join('')}</div>
+      <div class="col g12"><button type="submit" class="btn ${page === 'login' ? 'secondary' : 'accent'} fill" ${door.busy ? 'disabled' : ''}>${tr(d.ok)}</button></div>
       <p class="body t2 mid row g8">${page === 'login' ? `${tr('Ще немає акаунта?')} <a class="doorlink strong" href="#signup">${tr('Зареєструватися')}</a>` : `${tr(page === 'signup' ? 'Уже є акаунт?' : 'Пригадався пароль?')} <a class="doorlink strong" href="#login">${tr('Увійти')}</a>`}</p></form>
     <p class="small t2">${tr('Акаунт і дані зберігаються лише в цьому браузері. Не вводь пароль від інших сервісів.')}</p></div>
     ${art}</div>`;
@@ -49,6 +49,8 @@ function enter(id, space, title, msg) {
   Object.assign(door, { v: {}, err: {}, see: false, busy: false }); ui.f = noFilter(); ui.q = '';
   if (DOORS[route()]) go('dashboard'); else render(); if (title) toast(title, msg);
 }
+// who you are here and that nothing can be broken: without it a full workspace is confusing at first
+function openDemo() { enter('demo'); if (owner()) toast(tr('Це демо, ти власник агенції'), tr('Дані вигадані, натискай що завгодно'), 'info'); }
 function leave() {
   while (ui.modal) closeModal(); closeMenu(); closeToast(); const l = S.lang; AUTH.on = ''; S = loadSpace(); S.lang = l; saveAuth(); go('login');
 }
@@ -99,7 +101,7 @@ const MODALS_AUTH = {
 };
 const DO_AUTH = {
   scene: k => play(k),
-  demo: () => enter('demo'), logout: leave, password: () => openModal('password'),
+  demo: openDemo, logout: leave, password: () => openModal('password'),
   tosignup() { leave(); go('signup'); },
   seepass() { door.see = !door.see; const i = $('.doorform input[name=pass], .doorform input[name=fresh]'), k = i.name; render(); const n = $('#d-' + k); n.focus(); n.setSelectionRange(n.value.length, n.value.length); },
   dropaccount() {
