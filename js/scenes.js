@@ -4,7 +4,7 @@ const CHAT = [
   ['ДК', 'Де оплата? Ви не забули?', 'seal-check!', 'ok', 'Виплату записано', '14 500 ₴, Дмитро бачить дату і квитанцію'],
   ['АТ', 'То макет прийняли чи ще дивитесь?', 'wallet!', 'warn', 'Роботу прийнято', '6 500 ₴ уже в черзі на виплату'],
   ['ІМ', 'А скільки там лишилося від бюджету?', 'folder!', 'info', 'Лишилося 45 700 ₴', 'Редизайн магазину, маржа 57%'],
-  ['СР', 'Хто бере банери? Мені ніхто не писав', 'kanban!', 't1', 'Нова задача для Софії', 'Банери, 4 800 ₴, до 28 грудня'],
+  ['СР', 'Хто бере банери? Мені ніхто не писав', 'kanban!', 't1', 'Нова задача для Софії', 'Банери, 4 800 ₴'],
   ['ДК', 'Скиньте ще раз фінальний файл', 'paperclip!', 't1', 'Сцени.fig', 'Лежить у задачі, у чаті шукати не треба']
 ];
 // the board: stage, name, price, person; the first one is the task that travels
@@ -122,7 +122,7 @@ async function teamScene(box, wait) {
   if (!calm.matches && !await wait(1500)) return false;
   bar.style.width = '50%'; free.querySelector('.hours').textContent = tr('Вільно 20 год');
   if (!calm.matches) bar.animate([{ width: '30%' }, {}], { duration: 500, easing: EASE });
-  sceneNote(box, 'kanban!', 't1', 'Нова задача для Аліни', 'Банери, 8 год, до 30 грудня'); return !calm.matches;
+  sceneNote(box, 'kanban!', 't1', 'Нова задача для Аліни', 'Банери, 8 год'); return !calm.matches;
 }
 // accepted tasks add up to an invoice, then it is paid
 async function billScene(box, wait) {

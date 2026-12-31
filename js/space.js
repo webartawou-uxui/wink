@@ -15,7 +15,7 @@ function finance(k) {
   const x = totals(), m = { budgets: mBudget, margin: mMargin, paid: () => metric('paid') }[k](), goal = S.org.goal;
   const top = `${pagehead(tr('Фінанси'), tr('З чого складається кожне число на графіках'))}<div>${tabs([['budgets', 'folder', tr('Бюджети')], ['margin', 'trend-up', tr('Маржа')], ['paid', 'seal-check', tr('Виплачено')]], k, 'tabfinance')}</div>`;
   const cap = { budgets: count(x.l.length, 'активний проєкт', 'активні проєкти', 'активних проєктів'), margin: tr('Маржа {0}', uah(x.left)), paid: tr('{0} за місяць', nTasks(by('Paid').length)) }[k];
-  const big = `<section class="card"><div class="head">${icon(m.i, 20, m.c)}<span class="strong f">${tr(m.l)}</span><span class="small t2">${k === 'paid' ? tr('Грудень') : tr('6 місяців')}</span></div><div class="panel f" style="justify-content:space-between"><div class="col g4"><div class="row g12"><span class="display">${m.val || uah(m.now)}</span>${change(m.d)}</div><span class="small t2">${cap}</span></div>${chart(m, 220)}</div></section>`;
+  const big = `<section class="card"><div class="head">${icon(m.i, 20, m.c)}<span class="strong f">${tr(m.l)}</span><span class="small t2">${k === 'paid' ? tr('30 днів') : tr('6 місяців')}</span></div><div class="panel f" style="justify-content:space-between"><div class="col g4"><div class="row g12"><span class="display">${m.val || uah(m.now)}</span>${change(m.d)}</div><span class="small t2">${cap}</span></div>${chart(m, 220)}</div></section>`;
   const how = (t, body) => `<section class="card"><div class="head">${titled(t)}</div>${body}</section>`;
   if (k === 'paid') {
     const l = by('Paid'), who = [...new Set(l.map(t => t.u))].map(u => [u, l.filter(t => t.u === u)]).sort((a, b) => sum(b[1]) - sum(a[1])), all = sum(l) || 1;

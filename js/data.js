@@ -1,5 +1,8 @@
 // Sample workspace. Everything the interface shows is computed from this state.
-const TODAY = '27 Dec', TODAY_N = 27;
+// the calendar of the workspace is the real one; the sample was written for 27 December and moves to today
+const NOW = new Date(), MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], TODAY = `${NOW.getDate()} ${MONTHS[NOW.getMonth()]}`;
+const DAY_N = Math.round(Date.UTC(NOW.getFullYear(), NOW.getMonth(), NOW.getDate()) / 864e5), dayText = n => { const d = new Date(n * 864e5); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+const moved = o => JSON.parse(JSON.stringify(o).replace(/"(\d{1,2}) (Dec|Jan)(?=[",])/g, (m, a, b) => '"' + dayText(DAY_N + Math.round((Date.UTC(b === 'Jan' ? 2027 : 2026, b === 'Jan' ? 0 : 11, a) - Date.UTC(2026, 11, 27)) / 864e5))));
 const STATUS = {
   'In progress': { c: 't2', i: 'hourglass-medium', h: 't1', act: ['На перевірку', 'arrow-right', 'review'] },
   'In review': { c: 'info', i: 'eye', h: 'info', act: ['Прийняти', 'check-circle', 'approve'] },
@@ -21,7 +24,7 @@ function seed() {
     alex: { n: 'Олександр Громов', i: 'ОГ', s: 'Олександр Г.', role: 'Власник', access: 'Owner', cap: 0, tags: ['Стратегія', 'Продажі'], tg: '@gromov_agency', rate: 0, pay: 'ФОП, IBAN', acc: 'UA17 ···· 9021' },
     iryna: { n: 'Ірина Мельник', i: 'ІМ', s: 'Ірина М.', role: 'Проджект-менеджерка', access: 'PM', cap: 10, tags: ['Планування', 'Клієнти'], tg: '@iryna_pm', rate: 96000, per: 'міс', pay: 'ФОП, IBAN', acc: 'UA82 ···· 3344' },
     alina: { n: 'Аліна Ткаченко', i: 'АТ', s: 'Аліна Т.', role: 'UI/UX-дизайнерка', access: 'Member', cap: 40, tags: ['Figma', 'Дизайн-системи'], tg: '@alina_design', rate: 1400, per: 'год', pay: 'Wise', acc: 'alina.t@wise.com' },
-    dmytro: { n: 'Дмитро Коваленко', i: 'ДК', s: 'Дмитро К.', role: 'Розробник, фриланс', access: 'Member', cap: 20, tags: ['React', 'Next.js', 'Stripe'], tg: '@dmytro_dev', rate: 1800, per: 'год', pay: 'Payoneer', acc: 'dmytro.k' },
+    dmytro: { n: 'Дмитро Коваленко', i: 'ДК', s: 'Дмитро К.', role: 'Розробник, фриланс', access: 'Member', cap: 20, tags: ['React', 'Next.js', 'Stripe'], tg: '@dmytro_dev', rate: 1800, per: 'год', pay: 'Payoneer', acc: 'dmytro.k@gmail.com' },
     sofia: { n: 'Софія Руденко', i: 'СР', s: 'Софія Р.', role: 'Маркетологиня, фриланс', access: 'Member', cap: 16, tags: ['Meta Ads', 'Google Ads'], tg: '@sofia_ads', rate: 1200, per: 'год', pay: 'Wise', acc: 'sofia.r@wise.com' }
   };
   const projects = [
@@ -29,7 +32,7 @@ function seed() {
     { id: 'p2', n: 'Лендинг для SaaS', c: 'MetricFlow', b: 42000, k: 'SaaS', pm: 'iryna', end: '15 Jan', state: 'Active', base: { left: 30, pts: [[1, 42], [8, 42], [11, 36.5], [17, 36.5], [20, 30]] } },
     { id: 'p3', n: 'Запуск Meta Ads', c: 'Nordic Home', b: 7000, k: 'Ads', pm: 'iryna', end: '10 Jan', state: 'Active', base: { left: 2.2, pts: [[1, 7], [16, 7], [19, 2.2]] } }
   ];
-  const T = (id, t, p, u, a, s, d, pr, hr, w, de, todo, file) => ({ id, t, p, u, a, s, d, pr, hr, w, de, todo: todo.map((x, i) => ({ x, on: s !== 'In progress' || i < todo.length - 1 })), files: [[file, 'Файл Figma']], paidOn: s === 'Paid' ? d : null, log: seedLog(s, u, id === '104' ? TODAY : d) });
+  const T = (id, t, p, u, a, s, d, pr, hr, w, de, todo, file) => ({ id, t, p, u, a, s, d, pr, hr, w, de, todo: todo.map((x, i) => ({ x, on: s !== 'In progress' || i < todo.length - 1 })), files: [[file, 'Файл Figma']], paidOn: s === 'Paid' ? d : null, log: seedLog(s, u, id === '104' ? '27 Dec' : d) });
   const tasks = [
     T('101', 'Головна і каталог', 'p1', 'alina', 12000, 'Paid', '12 Dec', 'Medium', 24, [], 'Головна, категорія і сторінка товару для десктопа.', ['Головна', 'Сторінка категорії', 'Сторінка товару'], 'Каталог.fig'),
     T('102', 'Кошик і оформлення', 'p1', 'dmytro', 14500, 'Pending', '20 Dec', 'High', 18, ['alina'], 'Три кроки, збережені картки і покупка без реєстрації.', ['Кошик зі збереженими картками', 'Три кроки оформлення', 'Покупка без реєстрації'], 'Оформлення.fig'),
@@ -47,7 +50,7 @@ function seed() {
     { id: 'f4', k: 'queue', u: 'iryna', when: '20 Dec', task: '102' },
     { id: 'f5', k: 'paid', u: 'alex', when: '12 Dec', task: '101' }
   ];
-  return { v: 2, lang: 'uk', me: 'alex', fold: false, team, projects, tasks, feed, next: 118 };
+  return moved({ v: 2, day: DAY_N, lang: 'uk', me: 'alex', fold: false, team, projects, tasks, feed, next: 118 });
 }
 // templates every workspace starts with
 function starters() {
@@ -107,7 +110,7 @@ function fill(s) {
   // hours a week a person gives to the agency; older data had a made-up percent instead
   for (const u in s.team) if (s.team[u].cap == null) s.team[u].cap = u in caps ? caps[u] : 40;
   s.tasks.filter(t => t.s === 'Paid' && !s.bills.some(b => b.ids.includes(t.id))).forEach(t => { const k = t.u + t.paidOn; (old[k] = old[k] || { u: t.u, d: t.paidOn, r: '', ids: [] }).ids.push(t.id); });
-  Object.values(old).sort((a, b) => dayN(a.d) - dayN(b.d)).forEach(b => s.bills.push({ id: 'W-' + String(s.bills.length + 1).padStart(3, '0'), ...b }));
+  Object.values(old).sort((a, b) => dayAt(a.d) - dayAt(b.d)).forEach(b => s.bills.push({ id: 'W-' + String(s.bills.length + 1).padStart(3, '0'), ...b }));
   return s;
 }
 // who is in: nobody, the demo or an account; every account has its own workspace, the demo keeps the old address of the data
@@ -115,12 +118,13 @@ let AUTH = { on: '', list: [], lang: '' };
 try { const x = JSON.parse(localStorage.getItem('wink-auth')); if (x && Array.isArray(x.list)) AUTH = x; } catch (e) { /* storage is off: accounts live until the page is closed */ }
 const saveAuth = () => { try { localStorage.setItem('wink-auth', JSON.stringify(AUTH)); } catch (e) { /* same */ } };
 // a new number makes every browser forget the demo once, so that a new round of tests starts clean; accounts and their data stay
-const ROUND = 1, stale = AUTH.round !== ROUND;
+const ROUND = 2, stale = AUTH.round !== ROUND;
 if (stale) { AUTH = { on: '', list: AUTH.list, lang: '', round: ROUND }; try { localStorage.removeItem(KEY); localStorage.removeItem('wink-site-1'); } catch (e) { /* same */ } saveAuth(); }
 const isDemo = () => !AUTH.on || AUTH.on === 'demo', spaceKey = () => isDemo() ? KEY : KEY + ':' + AUTH.on, spaces = {};
 function loadSpace() {
   const k = spaceKey(); let s = spaces[k];
-  try { const x = JSON.parse(localStorage.getItem(k)), old = isDemo() && JSON.parse(localStorage.getItem('wink-site-1')); if (x && x.v === 2) s = x; else if (old && old.v === 1) s = fromV1(old); } catch (e) { /* storage is off: the site still works until the page is closed */ }
+  try { const x = JSON.parse(localStorage.getItem(k)), old = isDemo() && JSON.parse(localStorage.getItem('wink-site-1')); if (x && x.v === 2 && !(isDemo() && DAY_N - (x.day || 0) > 7)) s = x; // a demo older than a week starts over, otherwise everything in it would be overdue
+    else if (old && old.v === 1) s = fromV1(old); } catch (e) { /* storage is off: the site still works until the page is closed */ }
   return fill(s || seed());
 }
 let S;
@@ -142,9 +146,7 @@ const P = id => S.projects.find(p => p.id === id), U = id => S.team[id], TK = id
 const first = u => tr(U(u).n).split(' ')[0];
 const by = (...s) => S.tasks.filter(t => s.includes(t.s));
 const queue = () => by('Pending');
-const paid = () => by('Paid').sort((a, b) => dayN(b.paidOn) - dayN(a.paidOn) || S.tasks.indexOf(a) - S.tasks.indexOf(b));
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const dayN = d => { const [a, m] = String(d || '1 Jan').split(' '); return MONTHS.indexOf(m) * 31 + +a; };
+const paid = () => by('Paid').sort((a, b) => dayAt(b.paidOn) - dayAt(a.paidOn) || S.tasks.indexOf(a) - S.tasks.indexOf(b));
 // dates are kept as '20 Dec' and shown and typed as 20.12
 const two2 = n => String(n).padStart(2, '0');
 const show = d => S.lang === 'en' ? String(d || '') : String(d || '').replace(/(\d{1,2}) ([A-Z][a-z]{2})/, (m, a, b) => `${two2(a)}.${two2(MONTHS.indexOf(b) + 1)}`);
@@ -152,9 +154,9 @@ const GEN = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип
 const GENF = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
 const longDay = d => S.lang === 'en' ? d : d.replace(/^(\d+) (\w+)$/, (m, a, b) => `${a} ${GENF[MONTHS.indexOf(b)]}`);
 const read = v => { const t = String(v || '').trim().toLowerCase(), m = /^(\d{1,2})[./-](\d{1,2})([./-]\d{2,4})?$/.exec(t), w = /^(\d{1,2}) ([a-zа-яіїєґ]{3})/.exec(t), k = m ? m[2] - 1 : w ? Math.max(GEN.indexOf(w[2]), MONTHS.findIndex(x => x.toLowerCase() === w[2])) : -1; const d = k >= 0 && k < 12 ? `${+(m || w)[1]} ${MONTHS[k]}` : ''; return d && goodDate(d) ? d : ''; };
-// real days between dates: the year of the workspace turns after December
-const dayAt = d => { const [a, m] = d.split(' ').map((x, i) => i ? MONTHS.indexOf(x) : +x); return Math.round(Date.UTC(m < 6 ? 2027 : 2026, m, a) / 864e5); };
-const addDays = n => { const d = new Date((dayAt(TODAY) + n) * 864e5); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+// dates carry no year, so each one means the nearest such day: half a year back or ahead
+const dayAt = d => { const [a, m] = String(d || TODAY).split(' '), k = MONTHS.indexOf(m), y = NOW.getFullYear(); return [y - 1, y, y + 1].map(x => Math.round(Date.UTC(x, k, +a) / 864e5)).reduce((p, n) => Math.abs(n - DAY_N) < Math.abs(p - DAY_N) ? n : p); };
+const addDays = n => dayText(DAY_N + n);
 // days past the due date; handed over work is no longer late
 const lateBy = t => t.s === 'In progress' ? Math.max(0, dayAt(TODAY) - dayAt(t.d)) : 0;
 const goodDate = s => { const m = /^(\d{1,2}) ([A-Z][a-z]{2})$/.exec(s.trim()); return !!m && MONTHS.includes(m[2]) && +m[1] >= 1 && +m[1] <= new Date(2027, MONTHS.indexOf(m[2]) + 1, 0).getDate(); };
@@ -167,13 +169,11 @@ const me = () => U(S.me), boss = () => me().access !== 'Member', owner = () => m
 // permissions the owner can switch in the settings; what a role always has is not asked here
 const can = k => { const a = me().access; return a === 'Owner' || (a === 'PM' && (k === 'rates' || k === 'offer')) || !!(S.perm[a] || {})[k]; };
 const crewIds = () => Object.keys(S.team).filter(u => !U(u).gone);
-// the data lives around New Year, so spring dates come after December
-const dueN = d => dayN(d) + (dayN(d) < 190 ? 372 : 0);
 // what a person has to do in the next 7 days: the whole task when it is due sooner, an even share when it is due later
 const WEEK = 7;
-const share = (hr, d) => Math.ceil((+hr || 0) * WEEK / Math.max(WEEK, dueN(d) - dueN(TODAY)));
+const share = (hr, d) => Math.ceil((+hr || 0) * WEEK / Math.max(WEEK, dayAt(d) - dayAt(TODAY)));
 function loadOf(u, extra) {
-  const cap = U(u).cap, l = S.tasks.filter(t => t.u === u && t.s === 'In progress').concat(extra || []).sort((a, b) => dueN(a.d) - dueN(b.d)).map(t => ({ t, h: share(t.hr, t.d) }));
+  const cap = U(u).cap, l = S.tasks.filter(t => t.u === u && t.s === 'In progress').concat(extra || []).sort((a, b) => dayAt(a.d) - dayAt(b.d)).map(t => ({ t, h: share(t.hr, t.d) }));
   const used = l.reduce((s, x) => s + x.h, 0), left = cap - used;
   return { cap, l, used, left, back: S.tasks.filter(t => t.u === u && t.s === 'In review').reduce((s, t) => s + (+t.hr || 0), 0), k: !cap && !used ? 'Off' : left <= 0 ? 'Busy' : left < cap / 2 ? 'Partly' : 'Free' };
 }

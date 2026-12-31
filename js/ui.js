@@ -37,7 +37,7 @@ function stat(m, lay, href, cap, period) {
   const val = `<div class="col g4 words"><div class="row g8"><span class="h1">${m.val || uah(m.now)}</span>${change(m.d)}</div><div class="small t2">${cap}</div></div>`;
   // '@review' makes the card a filter of the list below, any other address makes it a link
   const stage = href[0] === '@' && href.slice(1), on = stage && ui.f.s.join() === SLUGS[stage].join();
-  return `<${stage ? `button type="button" aria-pressed="${on}" ${act('stage', stage)}` : `a href="${href}"`} class="card stat${on ? ' on' : ''}"><div class="head">${icon(m.i, 20, m.c)}<span class="strong f cut">${tr(m.l)}</span><span class="small t2">${lay === 'Compact' ? tr('Груд.') : period || tr('Грудень')}</span>${stage ? `<span class="check one${on ? ' on' : ''}"></span>` : icon('caret-right', 16, 'caret')}</div><div class="panel f${lay === 'Wide' ? ' widepanel' : ''}">${val}${lay === 'Wide' ? chart(m, 96, 258) : chart(m, stage ? 56 : 80)}</div></${stage ? 'button' : 'a'}>`;
+  return `<${stage ? `button type="button" aria-pressed="${on}" ${act('stage', stage)}` : `a href="${href}"`} class="card stat${on ? ' on' : ''}"><div class="head">${icon(m.i, 20, m.c)}<span class="strong f cut">${tr(m.l)}</span><span class="small t2">${period || tr('30 днів')}</span>${stage ? `<span class="check one${on ? ' on' : ''}"></span>` : icon('caret-right', 16, 'caret')}</div><div class="panel f${lay === 'Wide' ? ' widepanel' : ''}">${val}${lay === 'Wide' ? chart(m, 96, 258) : chart(m, stage ? 56 : 80)}</div></${stage ? 'button' : 'a'}>`;
 }
 function stepper(s) {
   const k = ORDER.indexOf(s);
@@ -67,7 +67,7 @@ function kcard(t) {
 const table = l => `<div class="tablewrap"><div class="table"><div class="tr th label"><span>${tr('Задача')}</span><span>${tr('Виконує')}</span><span>${tr('Пріоритет')}</span><span>${tr('Термін')}</span><span>${tr('Час')}</span><span>${tr('Статус')}</span><span>${tr('Сума')}</span><span></span></div>${l.map(t => `<div class="tr" data-act="task" data-id="${t.id}" tabindex="0" role="link" aria-label="${esc(t.t)}"><div class="row g12">${pic(P(t.p))}${titled(t.t, P(t.p).n, 'strong')}</div><div class="row g8">${small(t.u)}<span class="body cut">${esc(U(t.u).s)}</span></div><div>${priority(t.pr)}</div><div class="row g8 ${lateBy(t) ? 'err' : 't2'} body"${lateBy(t) ? ` title="${lateWords(t)}"` : ''}>${icon(lateBy(t) ? 'calendar-x!' : 'calendar-blank')}${show(t.d)}</div><div class="row g8 t2 body">${icon('clock')}${hours(t.hr)}</div><div>${state(t)}</div><span class="h3">${uah(t.a)}</span><button type="button" class="iconbtn" aria-label="${tr('Меню задачі')}" ${act('taskmenu', t.id)}>${icon('dots-three', 24)}</button></div>`).join('') || tr('<div class="none-row small t2">Нічого не знайдено. Зміни фільтр або пошук.</div>')}</div></div>`;
 // what a project card shows of its tasks: the nearest due dates, then work that waits for its payment; paid tasks only when nothing else is left
 function nearest(l, max = 3) {
-  const due = (a, b) => dueN(a.d) - dueN(b.d), open = l.filter(t => t.s === 'In progress' || t.s === 'In review').sort(due), rest = open.concat(l.filter(t => t.s === 'Pending').sort(due));
+  const due = (a, b) => dayAt(a.d) - dayAt(b.d), open = l.filter(t => t.s === 'In progress' || t.s === 'In review').sort(due), rest = open.concat(l.filter(t => t.s === 'Pending').sort(due));
   return (rest.length ? rest : l.slice().sort((a, b) => dayAt(b.paidOn || b.d) - dayAt(a.paidOn || a.d))).slice(0, max);
 }
 // a status icon, not a square: nothing can be ticked here, the row opens the task

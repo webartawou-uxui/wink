@@ -1,6 +1,7 @@
 // ------------------------------------------------------------ charts
 const xDay = l => l.map(([d, v]) => [(d - 1) / 30, v]), xMon = l => l.map((v, i) => [i / (l.length - 1), v]);
-const DEC = ['1', '11', '21', '31'], MON = ['Лип', 'Сер', 'Вер', 'Жов', 'Лис', 'Гру'];
+// today is always point 27 of 31: the line shows the last weeks, the dots the next four days
+const days4 = () => [1, 11, 21, 31].map(n => show(addDays(n - 27))), SHORT = ['Січ', 'Лют', 'Бер', 'Кві', 'Тра', 'Чер', 'Лип', 'Сер', 'Вер', 'Жов', 'Лис', 'Гру'], MON = [5, 4, 3, 2, 1, 0].map(n => SHORT[(NOW.getMonth() + 12 - n) % 12]);
 const kgrid = m => [0, m / 2, m].map(x => [x, x ? klab(x) : '0']);
 const nice = v => { let k = 1; for (;;) { for (const s of [1, 2, 5]) if (s * k >= v) return s * k; k *= 10; } };
 const fit = (m, v) => { while (v > m) m *= 2; return m; };
@@ -41,7 +42,7 @@ function draw(el) {
   const all = o.pts.concat(o.fore || []), cross = el.querySelector('.cross'), bub = el.querySelector('.bubble');
   el.onmousemove = e => {
     const x = (e.clientX - el.getBoundingClientRect().left) / w; let b = 0; all.forEach((q, i) => { if (Math.abs(q[0] - x) < Math.abs(all[b][0] - x)) b = i; });
-    const [px, v] = all[b], lab = o.months ? tr(MON[Math.round(px * 5)]) : tr('{0} грудня', Math.round(px * 30 + 1));
+    const [px, v] = all[b], lab = o.months ? tr(MON[Math.round(px * 5)]) : longDay(addDays(Math.round(px * 30 - 26)));
     cross.style.cssText = `display:block;left:${X(px)}px`; bub.style.display = 'block'; bub.style.top = Y(v) - 14 + 'px';
     bub.textContent = `${lab}${b >= o.pts.length ? tr(', прогноз') : ''} · ${o.unit === '%' ? v + '%' : uah(v * 1000)}`;
     const half = bub.offsetWidth / 2; bub.style.left = Math.max(half - 16, Math.min(w + 42 - half, X(px))) + 'px';
@@ -71,7 +72,7 @@ const BASE = {
 function series(b, now, fore) {
   const v = k1(now), same = Math.abs(v - b.was) < .05, pts = same ? b.pts.concat([[27, v]]) : b.pts.concat([[25, b.was], [27, v]]), f = k1(fore), max = fit(b.max, v);
   const diff = now - b.was * 1000, d = same ? b.d : [Math.abs(diff), diff > 0 ? (b.c === 't1' || b.c === 'info' ? 't2' : b.c) : b.c === 'warn' ? 'ok' : 't2', diff > 0 ? 1 : -1];
-  return { ...b, max, grid: kgrid(max), x: DEC, pts: xDay(pts), fore: xDay([[31, Math.min(max, f)]]), now, d, same };
+  return { ...b, max, grid: kgrid(max), x: days4(), pts: xDay(pts), fore: xDay([[31, Math.min(max, f)]]), now, d, same };
 }
 const FORE = { progress: 5000, myprogress: 3000 };
 const quiet = b => ({ ...b, was: 0, d: [0], pts: [[1, 0], [20, 0]] });
@@ -90,5 +91,5 @@ function myMetric(k, u) {
 }
 function burn(p) {
   const f = fin(p), v = k1(f.left), low = f.margin < 35, b = p.base || { left: p.b / 1000, pts: [[1, p.b / 1000]] }, same = Math.abs(v - b.left) < .05, max = nice(Math.max(p.b / 1000, 1));
-  return { c: low ? 'warn' : 't1', area: low ? 'amberT' : 'border', max, grid: kgrid(max), x: DEC, pts: xDay(same ? b.pts.concat([[27, v]]) : b.pts.concat([[25, b.left], [27, v]])), fore: xDay([[31, Math.max(0, k1(f.left - f.plan))]]) };
+  return { c: low ? 'warn' : 't1', area: low ? 'amberT' : 'border', max, grid: kgrid(max), x: days4(), pts: xDay(same ? b.pts.concat([[27, v]]) : b.pts.concat([[25, b.left], [27, v]])), fore: xDay([[31, Math.max(0, k1(f.left - f.plan))]]) };
 }

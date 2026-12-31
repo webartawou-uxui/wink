@@ -30,7 +30,7 @@ function templates() {
 }
 // a finished or running project turned into a template: the first due task is a week after the start
 function fromProject(p) {
-  const l = S.tasks.filter(t => t.p === p.id).sort((a, b) => dueN(a.d) - dueN(b.d)), from = l.length ? dayAt(l[0].d) - 7 : dayAt(TODAY);
+  const l = S.tasks.filter(t => t.p === p.id).sort((a, b) => dayAt(a.d) - dayAt(b.d)), from = l.length ? dayAt(l[0].d) - 7 : dayAt(TODAY);
   return { n: tr(p.n), k: p.k, b: money(p.b), days: String(Math.max(1, dayAt(p.end) - from)), rows: l.map(t => ({ t: tr(t.t), de: t.de, a: money(t.a), hr: String(t.hr), pr: t.pr, u: t.u, day: String(dayAt(t.d) - from), todo: t.todo.map(x => x.x) })) };
 }
 const tcell = (i, k, l, ph, num) => { const m = ui.modal, n = `rows:${i}:${k}`, e = m.err[n]; return `<span class="field${e ? ' bad' : ''}"><span class="control body"><input id="m-${n}" name="${n}" value="${esc(m.v.rows[i][k])}" placeholder="${esc(ph)}" aria-label="${l}" autocomplete="off" maxlength="${num ? 9 : 80}" ${num ? 'inputmode="numeric"' : ''} ${e ? 'aria-invalid="true"' : ''}></span></span>`; };
@@ -73,7 +73,7 @@ const MODALS_TPL = {
   },
   newdate: {
     t: 'Перенести термін', s: 'Нова дата з’явиться в задачі й історії', ok: 'Перенести', init: x => ({ id: x.id, d: show(addDays(3)) }),
-    body: m => facts([[tr('Задача'), TK(m.v.id).t], [tr('Термін був'), show(TK(m.v.id).d)]]) + `<div class="seg small" role="group" aria-label="${tr('Новий термін')}">${[[1, tr('Завтра')], [3, tr('За 3 дні')], [7, tr('За тиждень')]].map(([n, l]) => { const on = read(m.v.d) === addDays(n); return `<button type="button" aria-pressed="${on}" class="${on ? 'on' : ''}" ${act('setday', n)}>${l}</button>`; }).join('')}</div>` + input('d', tr('Новий термін'), '31.12', { cal: 1 }),
+    body: m => facts([[tr('Задача'), TK(m.v.id).t], [tr('Термін був'), show(TK(m.v.id).d)]]) + `<div class="seg small" role="group" aria-label="${tr('Новий термін')}">${[[1, tr('Завтра')], [3, tr('За 3 дні')], [7, tr('За тиждень')]].map(([n, l]) => { const on = read(m.v.d) === addDays(n); return `<button type="button" aria-pressed="${on}" class="${on ? 'on' : ''}" ${act('setday', n)}>${l}</button>`; }).join('')}</div>` + input('d', tr('Новий термін'), show(addDays(3)), { cal: 1 }),
     save(m) {
       const v = m.v, t = TK(v.id); if (!need(m, [['d', read(v.d) && later(v.d), read(v.d) ? tr(LATE) : DATE]])) return false;
       t.d = read(v.d); note(t, 'calendar-blank'); tell({ k: 'date', task: t.id, to: t.u }); commit(); toast(tr('Термін перенесено'), `${tr(t.t)}, ${tr('до {0}', show(t.d))}`);

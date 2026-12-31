@@ -150,6 +150,8 @@ const impact = (left, b) => `<div class="box"><div class="row g8">${icon('chart-
 // a list of people says who does what; hours: how much time each one still has this week
 const people = (f, free) => crewIds().filter(f || (() => true)).map(u => [u, U(u).n, { pre: small(u), sub: U(u).role, end: free ? loadOf(u).cap ? spare(loadOf(u)) : `<span class="t2">${tr('Не бере задач')}</span>` : '' }]);
 const PAYS = ['Payoneer', 'Wise', 'ФОП, IBAN'].map(x => [x, x]);
+const isIban = p => /IBAN/.test(p), ibanDigits = v => String(v || '').replace(/\D/g, '').slice(0, 27);
+const ibanMask = v => ('UA' + ibanDigits(v)).replace(/(.{4})(?=.)/g, '$1 ');
 const OPTS = {
   p: () => active().map(p => [p.id, p.n]), u: () => people(null, true), pm: () => people(u => U(u).access !== 'Member'),
   pr: () => ['High', 'Medium', 'Low'].map(x => [x, PN[x]]), state: () => [['Active', tr('Активний')], ['Completed', tr('Завершений')]], role: () => [['Member', tr('Учасник')], ['PM', 'PM']], access: () => Object.entries(ACCESS), k: () => KINDS, from: START, per: () => [['год', tr('За годину')], ['міс', tr('За місяць')]],
@@ -159,7 +161,7 @@ const KINDS = [['Store', 'Магазин'], ['SaaS', 'Продукт'], ['Ads', 
 const need = (m, l) => { m.err = {}; for (const [n, ok, msg] of l) if (!ok) m.err[n] = msg; return !Object.keys(m.err).length; };
 const DATE = 'Напиши як 28.12', LATE = 'Цей день уже минув';
 const same = (x, old) => x === tr(old) ? old : x; // sample words keep their translation unless they are changed
-const later = d => !read(d) || dueN(read(d)) >= dueN(TODAY);
+const later = d => !read(d) || dayAt(read(d)) >= dayAt(TODAY);
 const taskImpact = m => { const p = P(m.v.p); if (!p) return ''; const t = m.v.id && TK(m.v.id), left = fin(p).left + (t && ORDER.indexOf(t.s) > 1 ? t.a : 0) - digits(m.v.a); return impact(left, p.b); };
 const firstPm = () => (crewIds().find(u => U(u).access === 'PM') || crewIds().find(u => U(u).access === 'Owner'));
 
@@ -202,7 +204,7 @@ const MODALS = {
       const v = m.v;
       return `${v.draft ? `<div class="row g8 small t2">${icon('file-text')}<span class="f">${tr('Це твоя незавершена чернетка')}</span><button type="button" class="linkbtn" data-act="cleardraft">${tr('Почати з чистої')}</button></div>` : ''}<div class="formsplit"><div class="fields">${input('t', tr('Назва задачі'), tr('Мобільне оформлення'))}${area('de', tr('Опис'), tr('Опиши результат'))}
       <div class="field"><span class="label">${tr('Що має бути готово')}</span><div class="box">${v.todo.map((x, i) => `<div class="row g12"><span class="check"></span><span class="body f cut">${esc(x)}</span><button type="button" class="iconbtn" aria-label="${tr('Прибрати')}: ${esc(x)}" ${act('dropitem', 'todo:' + i)}>${icon('x')}</button></div>`).join('')}<div class="todo">${icon('plus', 20, 't2')}<input id="m-item" name="item" class="body" value="${esc(v.item)}" placeholder="${tr('Новий пункт')}" aria-label="${tr('Новий пункт')}" autocomplete="off" maxlength="120"><button type="button" class="linkbtn small" data-act="additem">${tr('Додати')}</button></div></div></div>
-      ${two(select('p', tr('Проєкт'), OPTS.p()), select('u', tr('Виконує'), OPTS.u()))}${two(input('hr', tr('Оцінка, годин'), '12', { num: 1, max: 5 }), input('a', tr('Ціна, ₴'), '9 000', { num: 1, max: 12 }))}${two(input('d', tr('Термін'), '28.12', { cal: 1 }), pick('pr', tr('Пріоритет'), OPTS.pr()))}
+      ${two(select('p', tr('Проєкт'), OPTS.p()), select('u', tr('Виконує'), OPTS.u()))}${two(input('hr', tr('Оцінка, годин'), '12', { num: 1, max: 5 }), input('a', tr('Ціна, ₴'), '9 000', { num: 1, max: 12 }))}${two(input('d', tr('Термін'), show(addDays(3)), { cal: 1 }), pick('pr', tr('Пріоритет'), OPTS.pr()))}
       ${fileBox(v)}</div>
       <div class="col g16" id="impact">${taskSide(m)}</div></div>`;
     },
@@ -224,7 +226,7 @@ const MODALS = {
   },
   offer: {
     t: 'Запропонувати інші умови', s: 'Менеджер погодить їх або лишить свої', ok: 'Надіслати', init: x => { const t = TK(x.id); return { id: t.id, a: money(t.a), d: show(t.d) }; },
-    body: () => two(input('a', tr('Твоя ціна, ₴'), '9 000', { num: 1, max: 12 }), input('d', tr('Твій термін'), '31.12', { cal: 1 })) + area('why', tr('Чому'), tr('Потрібно більше часу на тестування')),
+    body: () => two(input('a', tr('Твоя ціна, ₴'), '9 000', { num: 1, max: 12 }), input('d', tr('Твій термін'), show(addDays(3)), { cal: 1 })) + area('why', tr('Чому'), tr('Потрібно більше часу на тестування')),
     save(m) {
       const v = m.v, t = TK(v.id); if (!need(m, [['a', digits(v.a) > 0, tr('Вкажи ціну')], ['d', read(v.d) && later(v.d), read(v.d) ? tr(LATE) : DATE]])) return false;
       t.deal = 'ask'; t.offer = { a: digits(v.a), d: read(v.d), why: (v.why || '').trim() || tr('Без коментаря') }; note(t, 'chat-teardrop-text'); tell({ k: 'ask', task: t.id }); commit(); toast(tr('Пропозицію надіслано'), tr('{0} до {1}', uah(t.offer.a), show(t.offer.d)));
@@ -254,19 +256,19 @@ const MODALS = {
   sure: { t: m => m.v.t, s: m => m.v.s, ok: m => m.v.ok, init: x => x, body: m => facts(m.v.l), save(m) { m.v.do(); } },
   edittask: {
     t: 'Змінити задачу', s: 'Ціну можна міняти, доки роботу не прийнято', ok: 'Зберегти', init: x => { const t = TK(x.id); return { id: t.id, t: tr(t.t), de: tr(t.de), p: t.p, u: t.u, a: money(t.a), d: show(t.d), pr: t.pr, hr: hours(t.hr) }; },
-    body: m => input('t', tr('Назва задачі'), tr('Мобільне оформлення')) + area('de', tr('Що має бути готово'), tr('Опиши результат')) + two(select('p', tr('Проєкт'), OPTS.p()), select('u', tr('Виконує'), OPTS.u())) + two(input('a', tr('Ціна, ₴'), '9 000', { num: 1, max: 12 }), input('d', tr('Термін'), '28.12', { cal: 1 })) + two(input('hr', tr('Оцінка'), tr('12 год'), { max: 8 }), pick('pr', tr('Пріоритет'), OPTS.pr())) + `<div id="impact">${taskImpact(m)}</div>`,
+    body: m => input('t', tr('Назва задачі'), tr('Мобільне оформлення')) + area('de', tr('Що має бути готово'), tr('Опиши результат')) + two(select('p', tr('Проєкт'), OPTS.p()), select('u', tr('Виконує'), OPTS.u())) + two(input('a', tr('Ціна, ₴'), '9 000', { num: 1, max: 12 }), input('d', tr('Термін'), show(addDays(3)), { cal: 1 })) + two(input('hr', tr('Оцінка'), tr('12 год'), { max: 8 }), pick('pr', tr('Пріоритет'), OPTS.pr())) + `<div id="impact">${taskImpact(m)}</div>`,
     save(m) {
-      const v = m.v, t = TK(v.id); if (!need(m, [['t', (v.t || '').trim(), tr('Дай задачі назву')], ['a', digits(v.a) > 0, tr('Вкажи ціну')], ['d', read(v.d), DATE], ['hr', parseInt(v.hr, 10) > 0, tr('Напиши як 12 год')]])) return false;
+      const v = m.v, t = TK(v.id); if (!need(m, [['t', (v.t || '').trim(), tr('Дай задачі назву')], ['a', digits(v.a) > 0, tr('Вкажи ціну')], ['d', read(v.d) && (read(v.d) === t.d || later(v.d)), read(v.d) ? tr(LATE) : DATE], ['hr', parseInt(v.hr, 10) > 0, tr('Напиши як 12 год')]])) return false;
       const again = t.s === 'In progress' && v.u !== S.me && (v.u !== t.u || digits(v.a) !== t.a); // new price or person: ask for consent again
       if (again) { t.deal = 'new'; t.offer = null; tell({ k: 'new', task: t.id, to: v.u }); } else if (v.u === S.me) t.deal = null;
       Object.assign(t, { t: same(v.t.trim(), t.t), de: same((v.de || '').trim(), t.de), p: v.p, u: v.u, a: digits(v.a), d: read(v.d), hr: parseInt(v.hr, 10), pr: v.pr }); note(t, 'pencil-simple'); commit(); toast(tr('Задачу збережено'), again ? tr('{0} має погодити нові умови', first(t.u)) : `${tr(t.t)}, ${uah(t.a)}`);
     }
   },
   return: {
-    t: 'Повернути в роботу', s: 'Ціна і бюджет не змінюються', ok: 'Повернути', init: x => ({ id: x.id, d: show(TK(x.id).d) }),
-    body: () => input('why', tr('Що змінити'), tr('Додай порожній стан для нового клієнта'), { max: 200 }) + input('d', tr('Новий термін'), '31.12', { cal: 1 }),
+    t: 'Повернути в роботу', s: 'Ціна і бюджет не змінюються', ok: 'Повернути', init: x => { const d = TK(x.id).d; return { id: x.id, d: show(dayAt(d) < DAY_N ? addDays(2) : d) }; },
+    body: () => input('why', tr('Що змінити'), tr('Додай порожній стан для нового клієнта'), { max: 200 }) + input('d', tr('Новий термін'), show(addDays(3)), { cal: 1 }),
     save(m) {
-      const v = m.v, t = TK(v.id); if (!need(m, [['why', (v.why || '').trim(), tr('Напиши, що змінити')], ['d', read(v.d), DATE]])) return false;
+      const v = m.v, t = TK(v.id); if (!need(m, [['why', (v.why || '').trim(), tr('Напиши, що змінити')], ['d', read(v.d) && later(v.d), read(v.d) ? tr(LATE) : DATE]])) return false;
       t.s = 'In progress'; t.d = read(v.d); t.todo.push({ x: v.why.trim(), on: false }); note(t, 'arrow-u-up-left'); tell({ k: 'note', note: v.why.trim(), on: t.id, to: t.u }); commit(); toast(tr('Повернуто в роботу'), tr('У задачі з’явився новий пункт'), 'info');
     }
   },
@@ -277,9 +279,9 @@ const MODALS = {
   },
   paid: {
     t: 'Записати оплату?', s: 'Wink записує оплату, але не переказує гроші', ok: 'Записати', init: x => ({ u: x.u, ids: x.ids, d: show(TODAY) }),
-    body: m => { const l = m.v.ids.map(TK); return facts([[tr('Кому'), U(m.v.u).n], [tr('Рахунок для виплат'), detail(m.v.u)], [l.length === 1 ? tr('Задача') : tr('Задачі'), l.length === 1 ? l[0].t : nTasks(l.length)], [tr('Сума'), uah(sum(l))]]) + two(input('d', tr('Дата оплати'), '27.12', { cal: 1 }), input('r', tr('Квитанція'), tr('Назва файлу або посилання'))) + `<div class="row g12">${m.v.rf ? thumb(m.v.rf) : icon('paperclip', 20, 't2')}<span class="small t2 f cut">${m.v.rf ? esc(m.v.rf[0]) : tr('Фото або PDF квитанції')}</span><button type="button" class="linkbtn small" data-act="pickfile" data-id="receipt">${tr('Вибрати файл')}</button></div>`; },
+    body: m => { const l = m.v.ids.map(TK); return facts([[tr('Кому'), U(m.v.u).n], [tr('Рахунок для виплат'), detail(m.v.u)], [l.length === 1 ? tr('Задача') : tr('Задачі'), l.length === 1 ? l[0].t : nTasks(l.length)], [tr('Сума'), uah(sum(l))]]) + two(input('d', tr('Дата оплати'), show(TODAY), { cal: 1 }), input('r', tr('Квитанція'), tr('Назва файлу або посилання'))) + `<div class="row g12">${m.v.rf ? thumb(m.v.rf) : icon('paperclip', 20, 't2')}<span class="small t2 f cut">${m.v.rf ? esc(m.v.rf[0]) : tr('Фото або PDF квитанції')}</span><button type="button" class="linkbtn small" data-act="pickfile" data-id="receipt">${tr('Вибрати файл')}</button></div>`; },
     save(m) {
-      const v = m.v; if (!need(m, [['d', / Dec$/.test(read(v.d)), tr('День у грудні, як-от 27.12')]])) return false;
+      const v = m.v; if (!need(m, [['d', read(v.d) && dayAt(read(v.d)) <= DAY_N, read(v.d) ? tr('Цей день ще не настав') : DATE]])) return false;
       const r = (v.r || '').trim(), rec = v.rf && r === v.rf[0] ? [r, 'Квитанція', '', v.rf[3]] : r ? isUrl(r) ? linked(r, 'Квитанція') : [r, 'Квитанція'] : null;
       const l = v.ids.map(TK), a = sum(l); l.forEach(t => { step(t, 'Paid'); t.paidOn = read(v.d); if (rec) t.files.push(rec); });
       const b = { id: nextBill(), u: v.u, ids: v.ids, d: read(v.d), r: rec ? rec[0] : '', rec, by: S.me }; S.bills.push(b);
@@ -297,9 +299,13 @@ const MODALS = {
     }
   },
   paydetails: {
-    t: 'Реквізити для виплат', s: 'Їх бачиш ти, власник і PM', ok: 'Зберегти', init: () => ({ pay: me().pay, acc: me().acc }),
-    body: m => select('pay', tr('Спосіб'), PAYS) + input('acc', tr('Рахунок для виплат'), 'name@wise.com'),
-    save(m) { if (!need(m, [['acc', (m.v.acc || '').trim(), tr('Куди надсилати гроші?')]])) return false; Object.assign(me(), { pay: m.v.pay, acc: m.v.acc.trim() }); commit(); toast(tr('Реквізити збережено'), detail(S.me)); }
+    t: 'Реквізити для виплат', s: 'Їх бачиш ти, власник і PM', ok: 'Зберегти', init: () => ({ pay: me().pay, acc: me().acc, was: me().pay }),
+    body(m) {
+      const v = m.v; if (v.pay !== v.was) { v['acc:' + v.was] = v.acc; v.acc = v['acc:' + v.pay] || (v.pay === me().pay ? me().acc : isIban(v.pay) ? 'UA' : ''); v.was = v.pay; m.err = {}; }
+      return select('pay', tr('Спосіб'), PAYS) + (!v.pay ? '' : isIban(v.pay) ? input('acc', 'IBAN', 'UA00 0000 0000 0000 0000 0000 0000 0', { num: 1, max: 40 }) : input('acc', tr('Пошта в {0}', v.pay), 'name@gmail.com', { type: 'email' }));
+    },
+    save(m) { const v = m.v, a = (v.acc || '').trim(), kept = a === me().acc && v.pay === me().pay;
+      if (!need(m, [['pay', v.pay, tr('Вибери спосіб')], ['acc', a && a !== 'UA' && (kept || (isIban(v.pay) ? ibanDigits(a).length === 27 : /^\S+@\S+\.\S+$/.test(a))), !a || a === 'UA' ? tr('Куди надсилати гроші?') : isIban(v.pay) ? tr('Після UA має бути 27 цифр, зараз {0}', ibanDigits(a).length) : tr('Перевір адресу пошти')]])) return false; Object.assign(me(), { pay: m.v.pay, acc: m.v.acc.trim() }); commit(); toast(tr('Реквізити збережено'), detail(S.me)); }
   }
 };
 const GATE = { newproject: 'projects', tpl: 'projects', editproject: 'projects', paid: 'pay', invite: 'invite', offer: 'offer' };
@@ -345,13 +351,13 @@ function menu(el, items, o = {}) { closeToast();
   d.onclick = e => { const b = e.target.closest('[data-mi]'); if (b) { closeMenu(); items[b.dataset.mi].do(); } };
   const f = d.querySelector('.on') || d.querySelector('.mi'); if (f) f.focus({ preventScroll: true });
 }
-// a month to pick a date from; the workspace lives around New Year 2027
+// a month to pick a date from: for a payment up to today, for a due date from today, five months either way
 function calendar(el, name) {
   if (menuOf === el) return closeMenu(); closeMenu(); menuOf = el;
-  const paid = ui.modal.k === 'paid', now = read(ui.modal.v[name]) || TODAY; let mo = dayN(now) < 190 ? 12 + MONTHS.indexOf(now.split(' ')[1]) : MONTHS.indexOf(now.split(' ')[1]);
+  const paid = ui.modal.k === 'paid', now = read(ui.modal.v[name]) || TODAY, at = new Date(dayAt(now) * 864e5), y0 = NOW.getFullYear(), m0 = NOW.getMonth(); let mo = (at.getUTCFullYear() - y0) * 12 + at.getUTCMonth();
   const paint = () => {
-    const y = 2026 + Math.floor(mo / 12), k = mo % 12, shift = (new Date(y, k, 1).getDay() + 6) % 7, n = new Date(y, k + 1, 0).getDate(), r = el.closest('.control').getBoundingClientRect();
-    $('#menu').innerHTML = `<div class="drop cal" role="dialog" aria-label="${tr('Календар')}" style="position:fixed"><div class="row g8"><button type="button" class="iconbtn" data-m="-1" aria-label="${tr('Попередній місяць')}" ${paid || mo <= 11 ? 'disabled' : ''}>${icon('caret-left', 20)}</button><span class="strong f" style="text-align:center">${tr(FULL[k])} ${y}</span><button type="button" class="iconbtn" data-m="1" aria-label="${tr('Наступний місяць')}" ${paid || mo >= 17 ? 'disabled' : ''}>${icon('caret-right', 20)}</button></div><div class="days small">${['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'].map(d => `<span class="t2">${tr(d)}</span>`).join('')}${'<span></span>'.repeat(shift)}${Array.from({ length: n }, (_, i) => { const d = `${i + 1} ${MONTHS[k]}`, off = paid ? dueN(d) > dueN(TODAY) : dueN(d) < dueN(TODAY); return `<button type="button" data-d="${d}" class="${d === now ? 'on' : ''}${d === TODAY ? ' today' : ''}" ${off ? 'disabled' : ''}>${i + 1}</button>`; }).join('')}</div></div>`;
+    const y = y0 + Math.floor(mo / 12), k = (mo % 12 + 12) % 12, shift = (new Date(y, k, 1).getDay() + 6) % 7, n = new Date(y, k + 1, 0).getDate(), r = el.closest('.control').getBoundingClientRect();
+    $('#menu').innerHTML = `<div class="drop cal" role="dialog" aria-label="${tr('Календар')}" style="position:fixed"><div class="row g8"><button type="button" class="iconbtn" data-m="-1" aria-label="${tr('Попередній місяць')}" ${mo <= m0 - (paid ? 5 : 0) ? 'disabled' : ''}>${icon('caret-left', 20)}</button><span class="strong f" style="text-align:center">${tr(FULL[k])} ${y}</span><button type="button" class="iconbtn" data-m="1" aria-label="${tr('Наступний місяць')}" ${mo >= m0 + (paid ? 0 : 5) ? 'disabled' : ''}>${icon('caret-right', 20)}</button></div><div class="days small">${['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'].map(d => `<span class="t2">${tr(d)}</span>`).join('')}${'<span></span>'.repeat(shift)}${Array.from({ length: n }, (_, i) => { const d = `${i + 1} ${MONTHS[k]}`, off = paid ? dayAt(d) > dayAt(TODAY) : dayAt(d) < dayAt(TODAY); return `<button type="button" data-d="${d}" class="${d === now ? 'on' : ''}${d === TODAY ? ' today' : ''}" ${off ? 'disabled' : ''}>${i + 1}</button>`; }).join('')}</div></div>`;
     const d = $('#menu').firstChild, h = d.offsetHeight, w = d.offsetWidth; d.style.top = (r.bottom + 4 + h > innerHeight ? Math.max(8, r.top - 4 - h) : r.bottom + 4) + 'px'; d.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px';
     d.onclick = e => {
       e.stopPropagation(); const b = e.target.closest('button'); if (!b) return;
@@ -505,12 +511,18 @@ function send(f) {
   }
   if (f.dataset.form === 'todo') { const v = f.querySelector('input').value.trim(); if (v) { TK(f.dataset.id).todo.push({ x: v, on: false }); commit(); } }
 }
+// spaces come by themselves, UA stays, the caret keeps its place among the digits
+function maskIban(i) {
+  const n = ibanDigits(i.value.slice(0, i.selectionStart)).length; i.value = ibanMask(i.value);
+  let p = 2, k = 0; while (k < n && p < i.value.length) { if (/\d/.test(i.value[p])) k++; p++; } i.setSelectionRange(p, p);
+  const f = i.closest('.field'), e = f.querySelector('.msg'); if (e && ibanDigits(i.value).length === 27) { e.remove(); f.classList.remove('bad'); i.removeAttribute('aria-invalid'); }
+}
 document.addEventListener('input', e => {
   const i = e.target;
   if (i.id === 'tasksearch') { ui.q = i.value; $('#tasklist').innerHTML = tasksBody(); outlines(); return; }
   if (i.id === 'find') return found(i.value);
   if (i.id === 'todonew' || i.id === 'filenew' || i.type === 'file' || !ui.modal) return;
-  if (i.inputMode === 'numeric') { i.value = money(i.value); }
+  if (i.id === 'm-acc' && isIban(ui.modal.v.pay)) maskIban(i); else if (i.inputMode === 'numeric') { i.value = money(i.value); }
   const cellAt = i.name.split(':'); if (cellAt[2]) ui.modal.v.rows[cellAt[1]][cellAt[2]] = i.value; else if (i.name) ui.modal.v[i.name] = i.value; const x = $('#impact'), m = ui.modal;
   if (x) x.innerHTML = m.k === 'newtask' ? taskSide(m) : m.v.rows ? tplSide(m) : taskImpact(m);
 });
